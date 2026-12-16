@@ -43,6 +43,8 @@ CWA_API_KEY=... node src/cli.js --out out/dash.png
 3. Settings → Pages → Source 選 **GitHub Actions**。
 4. Actions → render → Run workflow 先手動跑一次。圖片網址：`https://<帳號>.github.io/<repo>/<IMAGE_PATH>/dash.png`
 
+目前部署：`lunacymoon/kindle-dash`，`IMAGE_PATH` 只存在 repo secret 和本機 `.env`。
+
 GitHub 的排程可能延遲幾分鐘到十幾分鐘。產圖邏輯不怕延遲：今天／明天看的是「預計顯示時刻」。但如果 Kindle 06:00 醒來時新圖還沒產出，就會顯示上一張圖。若常發生，改用常開的設備跑 cron。
 
 ## 本機部署（家裡網路）
@@ -68,5 +70,5 @@ node src/serve.js --port 8080   # 只回應 GET /dash.png
 
 ### 實測狀態
 
-- 已確認（2026-12-16）：scriptlet 啟動、關閉系統 UI、Wi-Fi 連線、下載、全刷顯示。
-- 待確認：RTC 喚醒與休眠（`rtc1`／`rtc0`、`echo mem > /sys/power/state`）、按電源鍵提早喚醒時立即更新、低電量提示。
+- 已確認（2026-12-16）：scriptlet 啟動、關閉系統 UI、Wi-Fi 連線、下載、全刷顯示、休眠後由 RTC 準時喚醒（17:45 啟動 → 18:00:23 下載）。
+- 待確認：按電源鍵提早喚醒時立即更新、低電量提示、連續數天沒有漏刷。
