@@ -86,8 +86,11 @@ sync_time() {
   if command -v ntpdate >/dev/null 2>&1 && ntpdate -s pool.ntp.org >/dev/null 2>&1; then
     return 0
   fi
-  # 沒有 ntpdate：用圖片伺服器回應的 Date 標頭（GMT）
-  d=$(curl -sI $CURL_OPTS --max-time 15 "$IMAGE_URL" | grep -i '^date:' | cut -d' ' -f2- | tr -d '\r')
+  # 沒有 ntpdate：用伺服器回應的 Date 標頭（GMT）。先走 http://，
+  # 時鐘不準時 HTTPS 憑證會驗證失敗，所以對時不能依賴 HTTPS。
+  host=$(echo "$IMAGE_URL" | sed -n 's#^[a-z]*://\([^/]*\).*#\1#p')
+  d=$(curl -sI --max-time 15 "http://$host/" | grep -i '^date:' | cut -d' ' -f2- | tr -d '\r')
+  [ -z "$d" ] && d=$(curl -sI $CURL_OPTS --max-time 15 "$IMAGE_URL" | grep -i '^date:' | cut -d' ' -f2- | tr -d '\r')
   [ -n "$d" ] && date -u -D '%a, %d %b %Y %H:%M:%S GMT' -s "$d" >/dev/null 2>&1
 }
 
@@ -101,7 +104,14 @@ png_ok() {
 
 download() {
   rm -f "$TMP"
-  curl -sfL $CURL_OPTS --max-time "$DOWNLOAD_TIMEOUT" -o "$TMP" "$IMAGE_URL" || return 1
+  # 有附 cacert.pem 就用它驗證 HTTPS（Kindle 內建的憑證庫可能太舊）
+  ca=""; [ -f "$EXT_DIR/cacert.pem" ] && ca="--cacert $EXT_DIR/cacert.pem"
+  err=$(curl -sSfL $ca $CURL_OPTS --max-time "$DOWNLOAD_TIMEOUT" -o "$TMP" "$IMAGE_URL" 2>&1)
+  rc=$?
+  if [ $rc -ne 0 ]; then
+    log "curl 失敗（代碼 $rc）：$(echo "$err" | head -1)"
+    return 1
+  fi
   png_ok "$TMP" || { log "下載的檔案不是有效的 PNG"; return 1; }
   mv "$TMP" "$CURRENT"
 }
