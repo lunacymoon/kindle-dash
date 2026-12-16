@@ -1,0 +1,83 @@
+# 每天產圖 4 次，發佈到 GitHub Pages 的固定網址。
+# 需要的 repo secrets：
+#   CWA_API_KEY  氣象署開放資料授權碼
+#   IMAGE_PATH   不易猜到的路徑，例如 openssl rand -hex 16 的結果
+# Kindle 讀取：https://<帳號>.github.io/<repo>/<IMAGE_PATH>/dash.png
+name: render
+
+on:
+  schedule:
+    # cron 是 UTC；臺北 = UTC+8。Kindle 刷新前 10 分鐘產圖
+    - cron: '55 15 * * *' # 23:55 → 00:05 刷新
+    - cron: '50 21 * * *' # 05:50 → 06:00 刷新
+    - cron: '50 3 * * *'  # 11:50 → 12:00 刷新
+    - cron: '50 9 * * *'  # 17:50 → 18:00 刷新
+  workflow_dispatch:
+    inputs:
+      now:
+        description: '模擬時刻（臺北時間，例如 2026-12-16T17:50），空白 = 現在'
+        required: false
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: render
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: 安裝 Chromium
+        run: npx playwright install --with-deps chromium-headless-shell
+
+      - name: 還原上一次成功的天氣資料
+        uses: actions/cache/restore@v4
+        with:
+          path: cache
+          key: weather-${{ github.run_id }}
+          restore-keys: weather-
+
+      - name: 單元測試
+        run: npm test
+
+      - name: 產圖
+        env:
+          CWA_API_KEY: ${{ secrets.CWA_API_KEY }}
+          IMAGE_PATH: ${{ secrets.IMAGE_PATH }}
+          NOW: ${{ inputs.now }}
+        run: |
+          test -n "$IMAGE_PATH" || { echo "缺少 IMAGE_PATH secret"; exit 1; }
+          mkdir -p "site/$IMAGE_PATH"
+          node src/cli.js ${NOW:+--now "$NOW"} --out "site/$IMAGE_PATH/dash.png"
+          touch site/.nojekyll site/index.html
+
+      - name: 保存天氣快取
+        if: hashFiles('cache/weather-last.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: cache
+          key: weather-${{ github.run_id }}
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - id: deploy
+        uses: actions/deploy-pages@v4

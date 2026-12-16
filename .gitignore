@@ -1,0 +1,10 @@
+node_modules/
+out/
+cache/
+site/
+.tools/
+.env
+.DS_Store
+._*
+kindle/kindledash/state/
+kindle/kindledash/log.txt

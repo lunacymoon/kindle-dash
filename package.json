@@ -1,0 +1,22 @@
+{
+  "name": "kindle-dash-tw",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Kindle Paperwhite 4 電子紙日曆＋天氣看板：伺服器端產圖",
+  "scripts": {
+    "render": "node src/cli.js",
+    "test": "node --test test/*.test.js",
+    "kindle-assets": "node src/kindle-assets.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@fontsource/noto-sans-tc": "^5.3.2",
+    "@fontsource/noto-serif-tc": "^5.3.2",
+    "lunar-javascript": "^1.7.9",
+    "playwright-core": "^1.66.0",
+    "sharp": "^0.35.6"
+  }
+}
