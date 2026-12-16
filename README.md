@@ -62,7 +62,7 @@ node src/serve.js --port 8080   # 只回應 GET /dash.png
 3. Kindle 接上 Mac 會出現在 Finder。把 `kindle/kindledash` 複製到 Kindle 根目錄，`kindle/documents/日曆天氣看板.sh` 複製到 Kindle 的 `documents/`。複製後刪掉 macOS 產生的 `._*` 檔（`dot_clean` 或 `find … -name '._*' -delete`），否則書庫會多出壞掉的項目。
 4. 退出、拔線（接充電器可以），在書庫點「日曆天氣看板」。
 
-看板執行時會關掉系統 UI（所以沒有狀態列和螢幕保護）。**要離開看板，請長按電源鍵約 10 秒讓 Kindle 重新開機**；重開機後不會自動啟動看板。有 SSH 時也可以執行 `/mnt/us/kindledash/bin/stop.sh`。
+看板執行時會關掉系統 UI（所以沒有狀態列和螢幕保護）。**要離開看板，請按住電源鍵直到螢幕變黑、出現開機畫面才放開**（約 10 秒以上；放太早只會把 Kindle 叫醒並立即更新一次）；重開機後不會自動啟動看板。有 SSH 時也可以執行 `/mnt/us/kindledash/bin/stop.sh`。
 
 提示小圖（「更新失敗 06:00」「電量不足」）由 `npm run kindle-assets` 產生，因為 Kindle 的 `eips` 不支援中文。
 
@@ -71,4 +71,5 @@ node src/serve.js --port 8080   # 只回應 GET /dash.png
 ### 實測狀態
 
 - 已確認（2026-12-16）：scriptlet 啟動、關閉系統 UI、Wi-Fi 連線、下載、全刷顯示、休眠後由 RTC 準時喚醒（17:45 啟動 → 18:00:23 下載）。
-- 待確認：按電源鍵提早喚醒時立即更新、低電量提示、連續數天沒有漏刷。
+- 已實測：從 GitHub Pages 用 HTTPS 下載（另附 `cacert.pem` 根憑證包備用，失敗時紀錄檔會寫出 curl 錯誤代碼）、按電源鍵提早喚醒時立即更新。
+- 待確認：低電量提示、連續數天沒有漏刷。
