@@ -106,8 +106,15 @@ download() {
   rm -f "$TMP"
   # 有附 cacert.pem 就用它驗證 HTTPS（Kindle 內建的憑證庫可能太舊）
   ca=""; [ -f "$EXT_DIR/cacert.pem" ] && ca="--cacert $EXT_DIR/cacert.pem"
-  err=$(curl -sSfL $ca $CURL_OPTS --max-time "$DOWNLOAD_TIMEOUT" -o "$TMP" "$IMAGE_URL" 2>&1)
+  # 先拿「為這個刷新時刻做的圖」dash-HHMM.png，沒有再退回 dash.png
+  slot_url=$(echo "$IMAGE_URL" | sed "s#dash\.png\$#dash-$1.png#")
+  err=$(curl -sSfL $ca $CURL_OPTS --max-time "$DOWNLOAD_TIMEOUT" -o "$TMP" "$slot_url" 2>&1)
   rc=$?
+  if [ $rc -ne 0 ] && [ "$slot_url" != "$IMAGE_URL" ]; then
+    log "找不到 dash-$1.png（代碼 $rc），改抓 dash.png"
+    err=$(curl -sSfL $ca $CURL_OPTS --max-time "$DOWNLOAD_TIMEOUT" -o "$TMP" "$IMAGE_URL" 2>&1)
+    rc=$?
+  fi
   if [ $rc -ne 0 ]; then
     log "curl 失敗（代碼 $rc）：$(echo "$err" | head -1)"
     return 1
@@ -129,7 +136,7 @@ refresh() {
   ok=0
   if wifi_on; then
     sync_time
-    if download; then ok=1; else log "下載失敗"; fi
+    if download "$slot"; then ok=1; else log "下載失敗"; fi
   fi
   wifi_off
 

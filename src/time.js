@@ -90,3 +90,20 @@ export function parseNow(str, tz) {
   if (!m) throw new Error(`無法解析 --now：${str}`);
   return zonedToDate(m[1], m[2], tz);
 }
+
+/**
+ * 每個刷新時刻取「(now - 3h, now + 21h]」內的那一次，依時間排序。
+ * 剛過去 3 小時內的時刻仍產當次的圖，讓晚醒或重試的 Kindle 拿到對的日期。
+ */
+export function upcomingSlots(now, times, tz) {
+  const today = zonedParts(now, tz).ymd;
+  const lo = now.getTime() - 3 * 3600e3, hi = now.getTime() + 21 * 3600e3;
+  const out = [];
+  for (const t of times) {
+    for (const ymd of [addDays(today, -1), today, addDays(today, 1)]) {
+      const at = zonedToDate(ymd, t, tz);
+      if (at.getTime() > lo && at.getTime() <= hi) out.push({ label: t.replace(':', ''), at });
+    }
+  }
+  return out.sort((a, b) => a.at - b.at);
+}

@@ -1,20 +1,47 @@
 {
   "timezone": "Asia/Taipei",
+  "refreshTimes": [
+    "00:05",
+    "06:00",
+    "12:00",
+    "18:00"
+  ],
   "weather": {
     "city": "臺北市",
     "datasetId": "F-D0047-061",
     "locationName": "大安區",
-    "issueTimes": ["05:30", "11:30", "17:30", "23:30"],
+    "issueTimes": [
+      "05:30",
+      "11:30",
+      "17:30",
+      "23:30"
+    ],
     "retries": 3
   },
   "tomorrowFromHour": 17,
   "displayOffsetMinutes": 10,
   "timePoints": [
-    { "label": "出門", "time": "08:00" },
-    { "label": "中午", "time": "12:00" },
-    { "label": "下班", "time": "18:30" }
+    {
+      "label": "出門",
+      "time": "08:00"
+    },
+    {
+      "label": "中午",
+      "time": "12:00"
+    },
+    {
+      "label": "下班",
+      "time": "18:30"
+    }
   ],
-  "rainSlots": [6, 9, 12, 15, 18, 21],
+  "rainSlots": [
+    6,
+    9,
+    12,
+    15,
+    18,
+    21
+  ],
   "outfit": {
     "heavyCoatMax": 15,
     "lightCoatMax": 20,

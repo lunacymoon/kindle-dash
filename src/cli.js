@@ -2,13 +2,18 @@
 // 產一張看板 PNG。
 //
 //   node src/cli.js [--now 2026-12-16T05:50] [--weather fixture.json] [--out out/dash.png] [--html out/dash.html]
+//   node src/cli.js --slots [--out site/x/dash.png]
+//
+// --slots：天氣只抓一次，接著替接下來 24 小時內的每個 Kindle 刷新時刻（config.refreshTimes）
+// 各產一張 dash-HHMM.png（例如 dash-1800.png），另外 dash.png = 最近要用到的那張。
+// 這樣排程晚跑或漏跑時，Kindle 照樣拿得到「為那個時刻做的圖」。
 //
 // 環境變數：CWA_API_KEY（氣象署授權碼，只放在 secret）
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
-import { parseNow } from './time.js';
+import { parseNow, upcomingSlots } from './time.js';
 import { loadHolidays } from './calendar.js';
 import { getWeather } from './weather.js';
 import { buildView } from './view.js';
@@ -26,6 +31,7 @@ const { values: args } = parseArgs({
     config: { type: 'string', default: path.join(ROOT, 'config.json') },
     cache: { type: 'string', default: path.join(ROOT, 'cache') },
     'no-weather': { type: 'boolean', default: false },
+    slots: { type: 'boolean', default: false },
   },
 });
 
@@ -46,21 +52,38 @@ const weather = args['no-weather']
   });
 
 const holidays = loadHolidays(path.join(ROOT, 'data'));
-const view = buildView({ now, cfg, weather, holidays });
-const html = renderLayout(view, { fontCss: fontCssUrls(), styleCss: styleCssUrl() });
-if (args.html) fs.writeFileSync(args.html, html);
 
-const png = await htmlToPng(html, cfg.output);
-fs.mkdirSync(path.dirname(path.resolve(args.out)), { recursive: true });
-fs.writeFileSync(args.out, png);
+async function renderOne(renderNow, out, htmlOut) {
+  const view = buildView({ now: renderNow, cfg, weather, holidays });
+  const html = renderLayout(view, { fontCss: fontCssUrls(), styleCss: styleCssUrl() });
+  if (htmlOut) fs.writeFileSync(htmlOut, html);
+  const png = await htmlToPng(html, cfg.output);
+  fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
+  fs.writeFileSync(out, png);
+  return {
+    out,
+    bytes: png.length,
+    now: renderNow.toISOString(),
+    title: view.wx.title,
+    issued: view.wx.issued || null,
+    weather: weather ? (weather.stale ? 'stale' : 'fresh') : 'missing',
+    tip: view.wx.tip,
+  };
+}
 
-console.log(JSON.stringify({
-  out: args.out,
-  bytes: png.length,
-  ms: Date.now() - started,
-  now: now.toISOString(),
-  title: view.wx.title,
-  issued: view.wx.issued || null,
-  weather: weather ? (weather.stale ? 'stale' : 'fresh') : 'missing',
-  tip: view.wx.tip,
-}));
+if (!args.slots) {
+  const r = await renderOne(now, args.out, args.html);
+  console.log(JSON.stringify({ ...r, ms: Date.now() - started }));
+} else {
+  const dir = path.dirname(args.out);
+  const offset = cfg.displayOffsetMinutes * 60e3;
+  const plan = upcomingSlots(now, cfg.refreshTimes, tz);
+  const results = [];
+  for (const s of plan) {
+    // 以「刷新前 displayOffset 分鐘」當產圖時刻，和單張模式的語意一致
+    const r = await renderOne(new Date(s.at.getTime() - offset), path.join(dir, `dash-${s.label}.png`));
+    results.push({ slot: s.label, at: s.at.toISOString(), ...r });
+  }
+  fs.copyFileSync(path.join(dir, `dash-${plan[0].label}.png`), args.out);
+  console.log(JSON.stringify({ ms: Date.now() - started, slots: results }, null, 1));
+}

@@ -1,17 +1,16 @@
-# 每天產圖 4 次，發佈到 GitHub Pages 的固定網址。
+# 每小時替接下來的 4 個刷新時刻產圖，發佈到 GitHub Pages 的固定網址。
 # 需要的 repo secrets：
 #   CWA_API_KEY  氣象署開放資料授權碼
 #   IMAGE_PATH   不易猜到的路徑，例如 openssl rand -hex 16 的結果
-# Kindle 讀取：https://<帳號>.github.io/<repo>/<IMAGE_PATH>/dash.png
+# Kindle 讀取：https://<帳號>.github.io/<repo>/<IMAGE_PATH>/dash-HHMM.png（找不到時退回 dash.png）
 name: render
 
 on:
   schedule:
-    # cron 是 UTC；臺北 = UTC+8。Kindle 刷新前 10 分鐘產圖
-    - cron: '55 15 * * *' # 23:55 → 00:05 刷新
-    - cron: '50 21 * * *' # 05:50 → 06:00 刷新
-    - cron: '50 3 * * *'  # 11:50 → 12:00 刷新
-    - cron: '50 9 * * *'  # 17:50 → 18:00 刷新
+    # 每小時跑一次（cron 是 UTC，分鐘避開整點尖峰）。GitHub 的排程常延遲甚至漏跑，
+    # 所以每次都替接下來 4 個 Kindle 刷新時刻各產一張 dash-HHMM.png，
+    # 任何一次成功就夠 Kindle 用，天氣也最多晚一小時跟上氣象署新版。
+    - cron: '17 * * * *'
   workflow_dispatch:
     inputs:
       now:
@@ -65,7 +64,7 @@ jobs:
         run: |
           test -n "$IMAGE_PATH" || { echo "缺少 IMAGE_PATH secret"; exit 1; }
           mkdir -p "site/$IMAGE_PATH"
-          node src/cli.js ${NOW:+--now "$NOW"} --out "site/$IMAGE_PATH/dash.png"
+          node src/cli.js --slots ${NOW:+--now "$NOW"} --out "site/$IMAGE_PATH/dash.png"
           touch site/.nojekyll site/index.html
 
       - name: 保存天氣快取
