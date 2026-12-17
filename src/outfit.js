@@ -24,7 +24,8 @@ export function outfitTip(temps, slots, th) {
   const wet = active.filter((s) => s.pop >= th.umbrellaPop || /雷/.test(s.weather || ''));
   if (wet.length) {
     sentences.push(`記得帶傘，雨在${describeRange(wet.map((s) => s.hour))}`);
-  } else if (active.some((s) => s.pop >= th.maybePop)) {
+  } else if (active.some((s) => s.pop >= th.maybePop || /雨/.test(s.weather || ''))) {
+    // 機率不高但氣象署天氣現象寫了「雨」（例如 20% 短暫雨）也提醒，寧可多帶
     sentences.push('可能有雨，帶把折傘');
   } else if (active.length) {
     sentences.push('不用帶傘');
