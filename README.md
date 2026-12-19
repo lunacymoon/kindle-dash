@@ -11,7 +11,7 @@ Kindle 基本款第 10 代（序號 G090WF，6 吋 600×800，167 ppi）一天�
 | `template/` | 版面：`layout.js`（HTML）＋ `style.css`；改版只動這裡 |
 | `data/*.csv` | 人事行政總處辦公日曆表（2026、2027），每年新增一份 |
 | `test/` | 單元測試；`fixtures/cwa-061-sample.json` 是依氣象署格式做的**假資料** |
-| `.github/workflows/render.yml` | GitHub Actions 每小時替接下來 4 個刷新時刻各產一張 `dash-HHMM.png`，發佈到 GitHub Pages |
+| `.github/workflows/render.yml` | GitHub Actions 每小時產出 48 小時內每個刷新時刻的 `dash-MMDD-HHMM.png`，發佈到 GitHub Pages |
 | `kindle/kindledash/` | Kindle 端程式，複製到 Kindle 根目錄 |
 | `kindle/documents/日曆天氣看板.sh` | 書庫裡的啟動按鈕（scriptlet），複製到 Kindle 的 `documents/` |
 | `src/serve.js` | 在家裡網路提供圖片給 Kindle（本機部署用） |
@@ -28,7 +28,7 @@ node src/cli.js --now 2026-12-16T17:50 --weather test/fixtures/cwa-061-sample.js
 
 # 用氣象署 API（授權碼只放環境變數）
 CWA_API_KEY=... node src/cli.js --out out/dash.png
-CWA_API_KEY=... node src/cli.js --slots --out out/dash.png   # 一次產 dash-0005/0600/1200/1800.png
+CWA_API_KEY=... node src/cli.js --slots --out out/dash.png   # 一次產 48 小時內的 dash-MMDD-HHMM.png
 ```
 
 參數：`--now`（臺北時間）、`--weather`（本地 JSON 代替 API）、`--out`、`--html`（另存 HTML 方便除錯）、`--no-weather`。
@@ -42,8 +42,8 @@ CWA_API_KEY=... node src/cli.js --slots --out out/dash.png   # 一次產 dash-00
    - `CWA_API_KEY`：氣象署開放資料授權碼
    - `IMAGE_PATH`：不易猜到的路徑，例如 `openssl rand -hex 16` 的輸出
 3. Settings → Pages → Source 選 **GitHub Actions**。
-4. Actions → render → Run workflow 先手動跑一次。圖片網址：`https://<帳號>.github.io/<repo>/<IMAGE_PATH>/dash.png`（`dash.conf` 填這個；Kindle 會自動改抓該時刻的 `dash-HHMM.png`）。
-   GitHub 的排程實測會延遲到 4 小時甚至漏跑，所以改成每小時跑、每次預先產好 4 個時刻的圖，任一次成功即可。
+4. Actions → render → Run workflow 先手動跑一次。圖片網址：`https://<帳號>.github.io/<repo>/<IMAGE_PATH>/dash.png`（`dash.conf` 填這個；Kindle 會自動改抓當天該時刻的 `dash-MMDD-HHMM.png`，找不到就保留舊畫面並顯示更新失敗，不會顯示別天的圖）。
+   GitHub 的排程實測會延遲到 4 小時甚至漏跑，所以改成每小時跑、每次預先產好兩天份的圖，任一次成功就夠撐兩天。瀏覽器用 lockfile 裡的 playwright-core 安裝，避免新版 Playwright 發布後版本對不上。
 
 目前部署：`lunacymoon/kindle-dash`，`IMAGE_PATH` 只存在 repo secret 和本機 `.env`。
 
