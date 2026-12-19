@@ -44,7 +44,7 @@ jobs:
       - run: npm ci
 
       - name: 安裝 Chromium
-        run: npx playwright install --with-deps chromium-headless-shell
+        run: npx --no-install playwright-core install --with-deps chromium-headless-shell  # 用 lockfile 裡的版本，瀏覽器版本才會一致
 
       - name: 還原上一次成功的天氣資料
         uses: actions/cache/restore@v4
