@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { upcomingSlots, zonedToDate } from '../src/time.js';
+import { upcomingSlots, datedSlots, zonedToDate } from '../src/time.js';
 
 const TZ = 'Asia/Taipei';
 const TIMES = ['00:05', '06:00', '12:00', '18:00'];
@@ -38,5 +38,18 @@ test('每個時刻剛好出現一次', () => {
   for (let h = 0; h < 24; h++) {
     const p = plan('2026-12-17', `${String(h).padStart(2, '0')}:17`);
     assert.deepEqual([...new Set(p.map((x) => x.split('@')[0]))].sort(), ['0005', '0600', '1200', '1800']);
+  }
+});
+
+test('日期檔名：兩天內約 8 張，跨年標成 0101', () => {
+  const d = datedSlots(zonedToDate('2026-12-31', '23:17', TZ), TIMES, TZ).map((x) => x.dated);
+  assert.deepEqual(d, ['1231-1800', '0101-0005', '0101-0600', '0101-1200', '0101-1800', '0102-0005', '0102-0600', '0102-1200', '0102-1800']);
+});
+
+test('日期檔名涵蓋舊版 24 小時檔名的每一張', () => {
+  for (let h = 0; h < 24; h++) {
+    const now = zonedToDate('2026-12-19', `${String(h).padStart(2, '0')}:17`, TZ);
+    const ats = new Set(datedSlots(now, TIMES, TZ).map((x) => x.at.getTime()));
+    for (const s of upcomingSlots(now, TIMES, TZ)) assert.ok(ats.has(s.at.getTime()));
   }
 });

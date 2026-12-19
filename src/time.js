@@ -108,3 +108,23 @@ export function upcomingSlots(now, times, tz) {
   }
   return out.sort((a, b) => a.at - b.at);
 }
+
+/**
+ * (now - 6h, now + hours] 內所有刷新時刻，附日期標籤 MMDD-HHMM（Kindle 依當地日期找圖）。
+ * 預產兩天份：GitHub 連續失敗一整天，Kindle 仍拿得到「那一天」的圖。
+ */
+export function datedSlots(now, times, tz, hours = 48) {
+  const lo = now.getTime() - 6 * 3600e3, hi = now.getTime() + hours * 3600e3;
+  const today = zonedParts(now, tz).ymd;
+  const out = [];
+  for (let d = -1; d <= Math.ceil(hours / 24) + 1; d++) {
+    const ymd = addDays(today, d);
+    for (const t of times) {
+      const at = zonedToDate(ymd, t, tz);
+      if (at.getTime() > lo && at.getTime() <= hi) {
+        out.push({ label: t.replace(':', ''), dated: `${ymd.slice(5, 7)}${ymd.slice(8, 10)}-${t.replace(':', '')}`, at });
+      }
+    }
+  }
+  return out.sort((a, b) => a.at - b.at);
+}

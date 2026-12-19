@@ -29,7 +29,7 @@ now() { date +%s; }
 num() { echo "$1" | sed "s/^0*//; s/^\$/0/"; }
 
 # 當地時間的 HHMM，例如 0600
-local_hhmm() {
+local_hhmm() {  # 目前未使用，保留給除錯
   t=$(( ($(now) + TZ_OFFSET) % 86400 ))
   printf '%02d%02d' $(( t / 3600 )) $(( (t % 3600) / 60 ))
 }
@@ -106,15 +106,12 @@ download() {
   rm -f "$TMP"
   # 有附 cacert.pem 就用它驗證 HTTPS（Kindle 內建的憑證庫可能太舊）
   ca=""; [ -f "$EXT_DIR/cacert.pem" ] && ca="--cacert $EXT_DIR/cacert.pem"
-  # 先拿「為這個刷新時刻做的圖」dash-HHMM.png，沒有再退回 dash.png
+  # 只抓「為這一天、這個刷新時刻做的圖」dash-MMDD-HHMM.png。
+  # 找不到就算失敗（保留舊畫面＋更新失敗提示），絕不顯示別天的圖。
   slot_url=$(echo "$IMAGE_URL" | sed "s#dash\.png\$#dash-$1.png#")
   err=$(curl -sSfL $ca $CURL_OPTS --max-time "$DOWNLOAD_TIMEOUT" -o "$TMP" "$slot_url" 2>&1)
   rc=$?
-  if [ $rc -ne 0 ] && [ "$slot_url" != "$IMAGE_URL" ]; then
-    log "找不到 dash-$1.png（代碼 $rc），改抓 dash.png"
-    err=$(curl -sSfL $ca $CURL_OPTS --max-time "$DOWNLOAD_TIMEOUT" -o "$TMP" "$IMAGE_URL" 2>&1)
-    rc=$?
-  fi
+  [ $rc -ne 0 ] && log "抓不到 dash-$1.png"
   if [ $rc -ne 0 ]; then
     log "curl 失敗（代碼 $rc）：$(echo "$err" | head -1)"
     return 1
@@ -132,17 +129,18 @@ battery() {
 # ---- 一次刷新 ----
 
 refresh() {
-  slot=$(nearest_slot_label)
+  current_slot
+  slot=$SLOT
   ok=0
   if wifi_on; then
     sync_time
-    if download "$slot"; then ok=1; else log "下載失敗"; fi
+    if download "$SLOT_DATE-$SLOT"; then ok=1; else log "下載失敗"; fi
   fi
   wifi_off
 
   if [ $ok -eq 1 ]; then
     show_full "$CURRENT"
-    log "已更新（$slot）"
+    log "已更新（$SLOT_DATE-$slot）"
   else
     # 保留上一張；沒有上一張就只清畫面
     [ -f "$CURRENT" ] && show_full "$CURRENT"
@@ -157,19 +155,34 @@ refresh() {
   LAST_REFRESH=$(now)
 }
 
-# 這次刷新對應的時段（例如 0600），給失敗提示用
-nearest_slot_label() {
-  cur=$(local_hhmm)
-  best=""
-  for t in $REFRESH_TIMES; do
-    hm=$(echo "$t" | tr -d ':')
-    # 允許比預定時間早 15 分鐘醒來
-    hh=$(num "$(echo "$hm" | cut -c1-2)"); mm=$(num "$(echo "$hm" | cut -c3-4)")
-    ch=$(num "$(echo "$cur" | cut -c1-2)"); cm=$(num "$(echo "$cur" | cut -c3-4)")
-    if [ $(( hh * 60 + mm )) -le $(( ch * 60 + cm + 15 )) ]; then best=$hm; fi
+# 這次刷新對應的時刻：「不晚於 15 分鐘後」的最後一個刷新時刻（允許 RTC 早一點醒）。
+# 設定 SLOT（例如 0600）和 SLOT_DATE（該時刻的當地日期 MMDD，例如 1219）。
+current_slot() {
+  n=$(now)
+  limit=$(( n + 900 ))
+  day_start=$(( n - (n + TZ_OFFSET) % 86400 ))
+  best=0; SLOT=""
+  for d in -1 0 1; do
+    for t in $REFRESH_TIMES; do
+      h=$(echo "$t" | cut -d: -f1); m=$(echo "$t" | cut -d: -f2)
+      e=$(( day_start + d * 86400 + $(num $h) * 3600 + $(num $m) * 60 ))
+      if [ $e -le $limit ] && [ $e -gt $best ]; then best=$e; SLOT="$h$m"; fi
+    done
   done
-  [ -z "$best" ] && best=$(echo "$REFRESH_TIMES" | awk '{print $NF}' | tr -d ':')
-  echo "$best"
+  SLOT_DATE=$(mmdd_of $(( best + TZ_OFFSET )))
+}
+
+# epoch（已加時區位移）→ MMDD。純整數運算（Howard Hinnant 的 civil_from_days），不依賴 date 的選項。
+mmdd_of() {
+  z=$(( $1 / 86400 + 719468 ))
+  era=$(( z / 146097 ))
+  doe=$(( z - era * 146097 ))
+  yoe=$(( (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365 ))
+  doy=$(( doe - (365 * yoe + yoe / 4 - yoe / 100) ))
+  mp=$(( (5 * doy + 2) / 153 ))
+  dd=$(( doy - (153 * mp + 2) / 5 + 1 ))
+  if [ $mp -lt 10 ]; then mm=$(( mp + 3 )); else mm=$(( mp - 9 )); fi
+  printf '%02d%02d' $mm $dd
 }
 
 # ---- 排程 ----
