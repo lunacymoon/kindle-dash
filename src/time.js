@@ -92,12 +92,13 @@ export function parseNow(str, tz) {
 }
 
 /**
- * 每個刷新時刻取「(now - 3h, now + 21h]」內的那一次，依時間排序。
- * 剛過去 3 小時內的時刻仍產當次的圖，讓晚醒或重試的 Kindle 拿到對的日期。
+ * 每個刷新時刻取「(now - 5h55m, now + 18h05m]」內的那一次，依時間排序。
+ * Kindle 在兩次刷新之間按電源鍵時，會拿「最近一個已過的時刻」的圖，最多約 5h50m 前，
+ * 所以剛過去 5h55m 內的時刻仍產當次（當天）的圖；下一個時刻最多 6h05m 後，也一定在範圍內。
  */
 export function upcomingSlots(now, times, tz) {
   const today = zonedParts(now, tz).ymd;
-  const lo = now.getTime() - 3 * 3600e3, hi = now.getTime() + 21 * 3600e3;
+  const lo = now.getTime() - 355 * 60e3, hi = lo + 24 * 3600e3;
   const out = [];
   for (const t of times) {
     for (const ymd of [addDays(today, -1), today, addDays(today, 1)]) {

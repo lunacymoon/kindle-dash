@@ -84,6 +84,8 @@ if (!args.slots) {
     const r = await renderOne(new Date(s.at.getTime() - offset), path.join(dir, `dash-${s.label}.png`));
     results.push({ slot: s.label, at: s.at.toISOString(), ...r });
   }
-  fs.copyFileSync(path.join(dir, `dash-${plan[0].label}.png`), args.out);
+  // dash.png（備用）= 目前該顯示的那張：最後一個「不晚於 20 分鐘後」的時刻
+  const cur = plan.filter((s) => s.at.getTime() <= now.getTime() + 20 * 60e3).at(-1) || plan[0];
+  fs.copyFileSync(path.join(dir, `dash-${cur.label}.png`), args.out);
   console.log(JSON.stringify({ ms: Date.now() - started, slots: results }, null, 1));
 }
