@@ -48,9 +48,13 @@ prepare_screen() {
 }
 
 show_full() {
+  # eips 送出更新就返回，電子紙還要約 1 秒才刷完；每一步都要等，否則會疊影
   eips -c >/dev/null 2>&1
+  sleep 1
   eips -c >/dev/null 2>&1
+  sleep 1
   eips -f -g "$1" >/dev/null 2>&1
+  sleep 2
 }
 
 # 在既有畫面上疊一條提示（預先產好的中文小圖）
@@ -152,6 +156,8 @@ refresh() {
     overlay "battery-low.png" 8
     log "電量 $b%"
   fi
+  # 等最後一次畫面更新（含提示條）刷完才能休眠，否則會停在刷到一半的畫面
+  sleep 3
   LAST_REFRESH=$(now)
 }
 
