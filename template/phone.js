@@ -1,11 +1,12 @@
 // iPhone 鎖定畫面版：393 × 852 pt（輸出 3 倍 = 1179 × 2556）。
-// 上方約 290 pt 留給系統時鐘，下方約 110 pt 留給手電筒／相機按鈕。
+// 上方留給系統時鐘，下方留給手電筒／相機按鈕。
+// iOS 設桌布時實測會放大約 14%（可能置中或靠左），所以四邊多留白，放大後仍不會被切掉。
 import { esc } from './layout.js';
 
 const css = `
 html, body { margin: 0; background: #14181f; }
 * { box-sizing: border-box; }
-.page { width: 393px; height: 852px; padding: 300px 30px 118px; display: flex; flex-direction: column; justify-content: space-between;
+.page { width: 393px; height: 852px; padding: 300px 52px 156px; display: flex; flex-direction: column; justify-content: space-between;
   background: #14181f; color: #fff; font-family: 'Noto Sans TC', sans-serif; line-height: 1.35; }
 .serif { font-family: 'Noto Serif TC', serif; }
 .head { display: flex; justify-content: space-between; align-items: baseline; }
@@ -13,7 +14,7 @@ html, body { margin: 0; background: #14181f; }
 .issued, .sub { font-size: 12px; color: #a9b2bf; }
 .issued { white-space: nowrap; }
 .sub { margin-top: 2px; }
-.tip { font-size: 22px; font-weight: 700; line-height: 1.4; }
+.tip { font-size: 20px; font-weight: 700; line-height: 1.4; }
 .tip span { display: inline-block; } /* 只在逗號後換行，不拆開詞 */
 .temps { display: grid; grid-template-columns: repeat(3, 1fr); }
 .temps .label, .temps .feel { font-size: 13px; color: #a9b2bf; }

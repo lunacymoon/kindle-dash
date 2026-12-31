@@ -102,6 +102,11 @@ if (!args.slots) {
   const plan = upcomingSlots(now, cfg.refreshTimes, tz);
   const datedOf = (s) => datedSlots(now, cfg.refreshTimes, tz).find((d) => d.at.getTime() === s.at.getTime()).dated;
   for (const s of plan) fs.copyFileSync(path.join(dir, `dash-${datedOf(s)}.png`), path.join(dir, `dash-${s.label}.png`));
+  // iPhone 用的固定網址 phone-0600.png／phone-1800.png
+  for (const s of plan) {
+    const src = path.join(dir, `phone-${datedOf(s)}.png`);
+    if (fs.existsSync(src)) fs.copyFileSync(src, path.join(dir, `phone-${s.label}.png`));
+  }
   // dash.png（備用）= 目前該顯示的那張：最後一個「不晚於 20 分鐘後」的時刻
   const cur = plan.filter((s) => s.at.getTime() <= now.getTime() + 20 * 60e3).at(-1) || plan[0];
   fs.copyFileSync(path.join(dir, `dash-${datedOf(cur)}.png`), args.out);

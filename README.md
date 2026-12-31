@@ -79,4 +79,4 @@ node src/serve.js --port 8080   # 只回應 GET /dash.png
 ## iPhone 鎖定畫面
 
 `--slots` 也會替 `config.phone.times`（06:00、18:00）產出 `phone-MMDD-HHMM.png`（1179×2556，版面在 `template/phone.js`）。
-iPhone 用「捷徑」的特定時間自動化下載當天的圖並設成鎖定畫面：早上抓 `phone-MMDD-0600.png`（今天），傍晚抓 `phone-MMDD-1800.png`（明天）。
+iPhone 用「捷徑」的特定時間自動化下載當天的圖並設成鎖定畫面：早上抓 `phone-0600.png`（今天），傍晚抓 `phone-1800.png`（明天）；這兩個固定網址是 24 小時內那一次的複本。
