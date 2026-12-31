@@ -54,6 +54,7 @@ export function buildView({ now, cfg, weather, holidays }) {
   }
   const date = {
     day: String(d),
+    md: md(displayYmd),
     weekdayZh: `星期${WD_ZH[dow]}`,
     weekdayEn: WD_EN[dow],
     lunar: `農曆${lunar.lunarDate} · ${jieqi}`,
@@ -63,6 +64,7 @@ export function buildView({ now, cfg, weather, holidays }) {
   // 3–6. 天氣
   const tdow = weekdayOf(targetYmd);
   const wx = {
+    isTomorrow,
     title: isTomorrow ? `明天 ${md(targetYmd)}（${WD_ZH[tdow]}）` : '今天天氣',
     location: cfg.weather.locationName ? `${cfg.weather.city}${cfg.weather.locationName}` : '',
     issued: '',

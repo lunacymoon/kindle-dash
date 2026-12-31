@@ -75,3 +75,8 @@ node src/serve.js --port 8080   # 只回應 GET /dash.png
 - 已確認（2026-12-16）：scriptlet 啟動、關閉系統 UI、Wi-Fi 連線、下載、全刷顯示、休眠後由 RTC 準時喚醒（17:45 啟動 → 18:00:23 下載）。
 - 已實測：從 GitHub Pages 用 HTTPS 下載（另附 `cacert.pem` 根憑證包備用，失敗時紀錄檔會寫出 curl 錯誤代碼）、按電源鍵提早喚醒時立即更新。
 - 待確認：低電量提示、連續數天沒有漏刷。
+
+## iPhone 鎖定畫面
+
+`--slots` 也會替 `config.phone.times`（06:00、18:00）產出 `phone-MMDD-HHMM.png`（1179×2556，版面在 `template/phone.js`）。
+iPhone 用「捷徑」的特定時間自動化下載當天的圖並設成鎖定畫面：早上抓 `phone-MMDD-0600.png`（今天），傍晚抓 `phone-MMDD-1800.png`（明天）。

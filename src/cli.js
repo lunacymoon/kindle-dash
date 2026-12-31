@@ -19,7 +19,8 @@ import { loadHolidays } from './calendar.js';
 import { getWeather } from './weather.js';
 import { buildView } from './view.js';
 import { renderLayout } from '../template/layout.js';
-import { htmlToPng, fontCssUrls, styleCssUrl } from './render.js';
+import { renderPhone } from '../template/phone.js';
+import { htmlToPng, fontCssUrls, styleCssUrl, launch } from './render.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -54,11 +55,18 @@ const weather = args['no-weather']
 
 const holidays = loadHolidays(path.join(ROOT, 'data'));
 
-async function renderOne(renderNow, out, htmlOut) {
+// iPhone 鎖定畫面版
+async function renderPhoneOne(renderNow, out, browser) {
+  const view = buildView({ now: renderNow, cfg, weather, holidays });
+  const png = await htmlToPng(renderPhone(view, { fontCss: fontCssUrls() }), { ...cfg.phone, color: true, browser });
+  fs.writeFileSync(out, png);
+}
+
+async function renderOne(renderNow, out, htmlOut, browser) {
   const view = buildView({ now: renderNow, cfg, weather, holidays });
   const html = renderLayout(view, { fontCss: fontCssUrls(), styleCss: styleCssUrl() });
   if (htmlOut) fs.writeFileSync(htmlOut, html);
-  const png = await htmlToPng(html, cfg.output);
+  const png = await htmlToPng(html, { ...cfg.output, browser });
   fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
   fs.writeFileSync(out, png);
   return {
@@ -79,12 +87,17 @@ if (!args.slots) {
   const dir = path.dirname(args.out);
   const offset = cfg.displayOffsetMinutes * 60e3;
   const results = [];
+  const browser = await launch();
   // 1) 兩天內每個時刻各一張 dash-MMDD-HHMM.png（新版 Kindle 依日期抓）
   for (const s of datedSlots(now, cfg.refreshTimes, tz)) {
     // 以「刷新前 displayOffset 分鐘」當產圖時刻，和單張模式的語意一致
-    const r = await renderOne(new Date(s.at.getTime() - offset), path.join(dir, `dash-${s.dated}.png`));
+    const r = await renderOne(new Date(s.at.getTime() - offset), path.join(dir, `dash-${s.dated}.png`), undefined, browser);
+    if (cfg.phone.times.some((t) => t.replace(':', '') === s.label)) {
+      await renderPhoneOne(new Date(s.at.getTime() - offset), path.join(dir, `phone-${s.dated}.png`), browser);
+    }
     results.push({ slot: s.dated, at: s.at.toISOString(), title: r.title, issued: r.issued, tip: r.tip });
   }
+  await browser.close();
   // 2) 舊版 Kindle 用的 dash-HHMM.png：24 小時內的那一次，直接複製
   const plan = upcomingSlots(now, cfg.refreshTimes, tz);
   const datedOf = (s) => datedSlots(now, cfg.refreshTimes, tz).find((d) => d.at.getTime() === s.at.getTime()).dated;

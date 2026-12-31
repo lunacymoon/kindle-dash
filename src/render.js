@@ -32,17 +32,18 @@ async function launch() {
 }
 
 /** 渲染一段 HTML 成灰階 PNG buffer。 */
-export async function htmlToPng(html, { width, height, browser: shared } = {}) {
+export async function htmlToPng(html, { width, height, scale = 1, color = false, browser: shared } = {}) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kdash-'));
   const file = path.join(tmp, 'page.html');
   fs.writeFileSync(file, html);
   const browser = shared ?? (await launch());
   try {
-    const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
+    const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: scale });
     await page.goto(pathToFileURL(file).href, { waitUntil: 'load' });
     await page.evaluate(async () => { await document.fonts.ready; });
     const shot = await page.screenshot({ type: 'png', clip: { x: 0, y: 0, width, height } });
     await page.close();
+    if (color) return shot;
     return sharp(shot)
       .grayscale()
       .toColourspace('b-w')

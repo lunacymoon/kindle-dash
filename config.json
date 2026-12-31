@@ -53,5 +53,11 @@
   "output": {
     "width": 600,
     "height": 800
+  },
+  "phone": {
+    "width": 393,
+    "height": 852,
+    "scale": 3,
+    "times": ["06:00", "18:00"]
   }
 }

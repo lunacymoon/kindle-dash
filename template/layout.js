@@ -1,6 +1,6 @@
 // A 版版面：只負責把 view 資料排成 HTML，不含資料邏輯。樣式在 style.css。
 
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 const barFill = (pop) => (pop >= 60 ? '#111' : pop >= 30 ? '#777' : '#ccc');
 
